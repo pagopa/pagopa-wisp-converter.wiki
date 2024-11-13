@@ -1,5 +1,43 @@
 Welcome to the pagopa-wisp-converter wiki!
 
+# /receipt/ok
+```mermaid
+flowchart TD
+    A[Inizio: sendOkPaaInviaRtToCreditorInstitution] --> B[Converti payload in richiesta PaSendRTV2]
+    B --> C[Recupera dati di configurazione dalla cache]
+    C --> D[Recupera mapping NAV-IUV dalla cache]
+    D --> E[Usa paymentNote per ottenere i dati di sessione]
+    E --> F[Recupera stazione dalla cache e estrai ricevuta da richiesta]
+    
+    %% Controllo stazione su GPD
+    F --> G{Stazione è abilitata su GPD?}
+    G -->|Sì| H[Genera report per RT non generabile]
+    H --> I[Fine]
+    
+    %% Processo alternativo se stazione non è su GPD
+    G -->|No| J[Estrai RPT richiesti da sessionData]
+    J --> K[Itera su ciascun RPT estratto]
+    
+    %% Iterazione e invio RPT per ciascun elemento
+    K --> L[Clona e aggiorna richiesta PaSendRTV2 per gestione multi-beneficiario]
+    L --> M[Genera header paaInviaRT per richiesta corrente]
+    M --> N[Genera contenuto OK RT dal sessionData e configura ricevuta]
+    N --> O[Invia ricevuta a istituto creditore]
+    O -->|Errore invio| P[Aggiungi a coda per retry]
+    P --> K
+    O --> K
+    K --> Q[Fine iterazione]
+
+    %% Gestione delle eccezioni
+    Q --> R[Cattura AppException o Exception]
+    R -->|AppException| S[Lancia nuovamente AppException]
+    R -->|Exception| T[Lancia AppException con errore specifico]
+    S --> U[Fine]
+    T --> U
+    U[Fine]
+
+```
+
 # /receipt/ko
 
 ```mermaid
