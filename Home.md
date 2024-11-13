@@ -33,8 +33,9 @@ flowchart TD
 # /receipt/ok
 ```mermaid
 flowchart TD
+    A((Inizio: sendOkPaaInviaRt)) --> B[Converti payload in richiesta PaSendRTV2]
+
     subgraph main_flow [Flusso principale]
-        A[Inizio: sendOkPaaInviaRtToCreditorInstitution] --> B[Converti payload in richiesta PaSendRTV2]
         B --> C[Recupera dati di configurazione dalla cache]
         C --> D[Recupera mapping NAV-IUV dalla cache]
         D --> E[Usa paymentNote per ottenere i dati di sessione]
@@ -42,33 +43,44 @@ flowchart TD
         
         %% Controllo stazione su GPD
         F --> G{Stazione è abilitata su GPD?}
-        G -->|Sì| H[Genera report per RT non generabile]
+        G -->|Sì|K[Genera report per RT non generabile]
+        K((Itera su ciascun RPT estratto)) --> L[estrazione delle RPT]
+        L --> RE[salva evento RE]
+        RE --> K
+       
+
+        G -->|No| H[Estrai RPT richiesti da sessionData]
+        H --> HH((itear su ogni RPT))
         
-        %% Processo alternativo se stazione non è su GPD
-        G -->|No| J[Estrai RPT richiesti da sessionData]
-        J --> K[Itera su ciascun RPT estratto]
-        
-        %% Iterazione e invio RPT per ciascun elemento
-        K --> L[Clona e aggiorna richiesta PaSendRTV2 per gestione multi-beneficiario]
-        L --> M[Genera header paaInviaRT per richiesta corrente]
-        M --> N[Genera contenuto OK RT dal sessionData e configura ricevuta]
-        N --> O[Invia ricevuta a istituto creditore]
-        O -->|Errore invio| P[Aggiungi a coda per retry]
-        P --> K
-        O --> K
+        HH --> I[build request]
+        I --> AA[genera idempotencyKey]
+        AA --> BB{is IdempotencyKey Processable?} 
+        BB --> |Si|CC[lock idempotency key status to avoid concurrency issues]
+        subgraph save
+        CC --> DD[save receipt-rt with status SENDING and rawReceipt]
+        DD --> EE[send the receipt to the creditor institution via the URL set in the station configuration]
+        EE --> FF[generate a new event in RE for store the successful sending of the receipt]
+        end
+        FF --> GG[Unlock idempotency key after a successful operation]
+        GG --> HH
+        save --> |eccezione|AAA[handle exception]
     end
-        H --> U
-        K --> U
+     K --> |RPT terminate|Fine
+     BB --> |NO|Fine
+   
 
     %% Eccezione separata
     R[Cattura AppException o Exception] -->|AppException| S[Lancia nuovamente AppException]
     R -->|Exception| T[Lancia AppException con errore specifico]
-    S --> U
-    T --> U
-    U(((Fine)))
+    S --> errore(((errore)))
+    T --> errore
+    Fine(((OK)))
 
     %% Collegamento tra flusso principale e eccezione
-    main_flow --> R
+    main_flow --> |eccezione|R
+    
+     style save fill:#E92
+
 
 ```
 
