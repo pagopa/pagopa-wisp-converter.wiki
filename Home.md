@@ -2,6 +2,31 @@ Welcome to the pagopa-wisp-converter wiki!
 
 # /payments
 ```mermaid
+flowchart TD
+    A((Inizio)) --> B[Elimina timer su RPT]
+
+    subgraph convert
+    B --> C[Recupera RPTRequestEntity dal database]
+    C --> E
+    E[Estrai dati sessione da RPTRequestEntity] --> F[Salva RT come stato REDIRECT]
+    F --> G[Genera posizione debitoria tramite API GPD]
+    G --> H[Salva mappatura richiesta in cache per generazione RT]
+    H --> I[Esegui chiamata al servizio di checkout]
+    I --> J[Salva mappatura del carrello in cache]
+    J --> K[Imposta timer eCommerce per ciascun avviso nel carrello]
+    K --> L[Restituisci URI di reindirizzamento]
+    
+    
+    end
+    L --> V(((OK)))
+    convert --> |Exception| Q[Registra messaggio di errore e invia RTKo]
+    Q --> R{Eccezione è AppException?}
+    R -->|Sì| S[Lancia nuovamente AppException]
+    R -->|No| T[Lancia nuova AppException con codice errore]
+    T --> U(((Errore)))
+    S --> U
+
+    style convert fill:#FFB793
 
 ```
 
