@@ -1,5 +1,34 @@
 Welcome to the pagopa-wisp-converter wiki!
 
+# /payments
+```mermaid
+flowchart TD
+    A((Inizio)) --> B[Elimina timer su RPT]
+
+    subgraph convert
+    B --> C[Recupera RPTRequestEntity dal database]
+    C --> E
+    E[Estrai dati sessione da RPTRequestEntity] --> F[Salva RT come stato REDIRECT]
+    F --> G[Genera posizione debitoria tramite API GPD]
+    G --> H[Salva mappatura richiesta in cache per generazione RT]
+    H --> I[Esegui chiamata al servizio di checkout]
+    I --> J[Salva mappatura del carrello in cache]
+    J --> K[Imposta timer eCommerce per ciascun avviso nel carrello]
+    K --> L[Restituisci URI di reindirizzamento]
+    
+    
+    end
+    L --> U(((Fine)))
+    convert --> |Exception| Q[Registra messaggio di errore e invia RTKo]
+    Q --> R{Eccezione è AppException?}
+    R -->|Sì| S[Lancia nuovamente AppException]
+    R -->|No| T[Lancia nuova AppException con codice errore]
+    T --> U
+    S --> U
+
+    style convert fill:#FFB793
+```
+
 # /receipt/ok
 ```mermaid
 flowchart TD
@@ -12,7 +41,7 @@ flowchart TD
     %% Controllo stazione su GPD
     F --> G{Stazione è abilitata su GPD?}
     G -->|Sì| H[Genera report per RT non generabile]
-    H --> I[Fine]
+    H --> I(((Fine)))
     
     %% Processo alternativo se stazione non è su GPD
     G -->|No| J[Estrai RPT richiesti da sessionData]
@@ -26,15 +55,15 @@ flowchart TD
     O -->|Errore invio| P[Aggiungi a coda per retry]
     P --> K
     O --> K
-    K --> Q[Fine iterazione]
+    K --> Q(((Fine iterazione)))
 
     %% Gestione delle eccezioni
-    Q --> R[Cattura AppException o Exception]
+    Ex{{Exception}} --> R[Cattura AppException o Exception]
     R -->|AppException| S[Lancia nuovamente AppException]
     R -->|Exception| T[Lancia AppException con errore specifico]
-    S --> U[Fine]
+    S --> U
     T --> U
-    U[Fine]
+    U(((Fine)))
 
 ```
 
