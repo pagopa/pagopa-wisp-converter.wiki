@@ -77,6 +77,7 @@ flowchart TD
         P --> K
         O --> K
         K --> U(((Fine iterazione RPT)))
+     
     end
         H --> U
 
@@ -89,7 +90,7 @@ flowchart TD
 
     %% Collegamento tra flusso principale e eccezione
     main_flow --> R
-    U --> V
+    
 
 
 
