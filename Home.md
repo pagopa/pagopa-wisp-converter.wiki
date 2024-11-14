@@ -75,7 +75,8 @@ flowchart TD
         end
         FFF --> GG
     end
-     K --> |RPT terminate|Fine
+     K --> |fine iterazioni|Fine
+     HH --> |fine iterazioni|Fine
    
    
 
