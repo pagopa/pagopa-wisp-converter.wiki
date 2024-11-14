@@ -56,6 +56,7 @@ flowchart TD
         I --> AA[genera idempotencyKey]
         AA --> BB{is IdempotencyKey Processable?} 
         BB --> |Si|CC[lock idempotency key status to avoid concurrency issues]
+        BB --> |No|HH
         subgraph save
         CC --> DD[save receipt-rt with status SENDING and rawReceipt]
         DD --> EE[send the receipt to the creditor institution via the URL set in the station configuration]
@@ -75,7 +76,7 @@ flowchart TD
         FFF --> GG
     end
      K --> |RPT terminate|Fine
-     BB --> |NO|Fine
+   
    
 
     %% Eccezione separata
