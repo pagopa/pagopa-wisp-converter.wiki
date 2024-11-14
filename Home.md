@@ -63,7 +63,16 @@ flowchart TD
         end
         FF --> GG[Unlock idempotency key after a successful operation]
         GG --> HH
-        save --> |eccezione|AAA[handle exception]
+        subgraph sendReceiptToCreditorInstitution
+        save --> |eccezione|AAA{Cattura AppException o Exception}
+        AAA --> |Exception|BBB[schedule a retry of the sending]
+        AAA --> |AppException|CCC[is RECEIPT_GENERATION_ERROR_DEAD_LETTER]
+        CCC --> |si|DDD[salva la request della dead letter]
+        CCC --> |no|BBB
+        BBB --> FFF@{ shape: cross-circ, label: "Summary" }
+        DDD --> FFF
+        end
+        FFF --> GG
     end
      K --> |RPT terminate|Fine
      BB --> |NO|Fine
@@ -79,7 +88,8 @@ flowchart TD
     %% Collegamento tra flusso principale e eccezione
     main_flow --> |eccezione|R
     
-     style save fill:#E92
+    style save fill:#f0b562
+    style sendReceiptToCreditorInstitution fill:#80ed9d
 
 
 ```
